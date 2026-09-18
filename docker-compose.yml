@@ -10,5 +10,5 @@ services:
       - ENABLE_RASTER=1
       # - DEBUG=false
     ports:
-      - "127.0.0.1:8000:8000"
+      - "172.17.0.1:8000:8000"
 
