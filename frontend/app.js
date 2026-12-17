@@ -1003,19 +1003,56 @@ function explainNoJobs() {
     return 'No drawable shapes found in this SVG (paths, rects, circles, lines or polygons).';
 }
 
+// renderJobs() rebuilds every card (on load, reorder and preset changes).
+// What a rebuild would lose is kept per job object, so it follows a job when
+// it is reordered and is dropped with the file:
+const collapsedJobs = new WeakSet();   // cards the user collapsed
+const jobOfCard = new WeakMap();       // card element -> job object
+
+/**
+ * Identify the focused control inside the job list, if any, by its job and
+ * a selector for its role in the card.
+ * @returns {{job: Object, selector: string}|null}
+ */
+function describeJobFocus(container) {
+    const active = document.activeElement;
+    if (!active || !container.contains(active)) return null;
+    const job = jobOfCard.get(active.closest('.job-card'));
+    if (!job) return null;
+    let selector = null;
+    if (active.classList.contains('job-title')) selector = '.job-title';
+    else if (active.dataset.move) selector = `button.job-move[data-move="${active.dataset.move}"]`;
+    else if (active.dataset.field) selector = `input[data-field="${active.dataset.field}"]`;
+    return selector ? { job, selector } : null;
+}
+
 function renderJobs(jobs) {
+    const container = elements.jobsContainer;
     if (!jobs || jobs.length === 0) {
-        elements.jobsContainer.innerHTML =
+        container.innerHTML =
             `<div class="empty-state">${escapeHtml(explainNoJobs())}</div>`;
         return;
     }
 
-    elements.jobsContainer.innerHTML = '';
+    const scrollTop = container.scrollTop;
+    const focus = describeJobFocus(container);
+
+    container.innerHTML = '';
     
     jobs.forEach((job, idx) => {
         const card = createJobCard(job, idx);
-        elements.jobsContainer.appendChild(card);
+        container.appendChild(card);
     });
+
+    container.scrollTop = scrollTop;
+    if (focus) {
+        const idx = jobs.indexOf(focus.job);
+        const card = idx >= 0 ? container.children[idx] : null;
+        const target = card ? card.querySelector(focus.selector) : null;
+        // Default focus() only scrolls if the control is out of view, e.g. a
+        // job just moved past the visible edge.
+        if (target) target.focus();
+    }
 }
 
 function moveJob(fromIdx, direction) {
@@ -1040,13 +1077,15 @@ function moveJob(fromIdx, direction) {
  */
 function createJobCard(job, idx) {
     const card = document.createElement('div');
-    card.className = 'job-card expanded';
+    const startExpanded = !collapsedJobs.has(job);
+    card.className = startExpanded ? 'job-card expanded' : 'job-card';
     card.dataset.jobIndex = idx;
+    jobOfCard.set(card, job);
     
     const header = document.createElement('div');
     header.className = 'job-header';
     header.innerHTML = `
-        <div class="job-title" role="button" tabindex="0" aria-expanded="true"
+        <div class="job-title" role="button" tabindex="0" aria-expanded="${startExpanded}"
             aria-controls="job-body-${idx}">
             <div class="color-dot" style="background:${escapeHtml(job.color)}"></div>
             <span>${escapeHtml(job.color)}</span>
@@ -1099,6 +1138,7 @@ function createJobCard(job, idx) {
     const toggleExpanded = () => {
         const expanded = card.classList.toggle('expanded');
         toggle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+        if (expanded) collapsedJobs.delete(job); else collapsedJobs.add(job);
     };
     header.addEventListener('click', (e) => {
         if (e.target.type !== 'checkbox') {
