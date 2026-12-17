@@ -337,9 +337,37 @@ function maybeShowFirstRunModal() {
     if (sourceBtn && sourceLink && sourceLink.href) sourceBtn.href = sourceLink.href;
     if (donateBtn && donateLink && donateLink.href) donateBtn.href = donateLink.href;
 
+    const previousFocus = document.activeElement;
+
+    // While open: Escape closes, Tab and Shift+Tab cycle inside the dialog.
+    const onKeydown = (e) => {
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            close();
+            return;
+        }
+        if (e.key !== 'Tab') return;
+        const focusable = Array.from(overlay.querySelectorAll(
+            'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        ));
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        const inside = overlay.contains(document.activeElement);
+        if (e.shiftKey && (document.activeElement === first || !inside)) {
+            e.preventDefault();
+            last.focus();
+        } else if (!e.shiftKey && (document.activeElement === last || !inside)) {
+            e.preventDefault();
+            first.focus();
+        }
+    };
+
     const close = () => {
         overlay.style.display = 'none';
         localStorage.setItem(key, '1');
+        document.removeEventListener('keydown', onKeydown);
+        if (previousFocus && typeof previousFocus.focus === 'function') previousFocus.focus();
     };
 
     overlay.style.display = 'flex';
@@ -347,9 +375,8 @@ function maybeShowFirstRunModal() {
     overlay.addEventListener('click', (e) => {
         if (e.target === overlay) close();
     });
-    window.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') close();
-    }, { once: true });
+    document.addEventListener('keydown', onKeydown);
+    closeBtn.focus();
 }
 
 /**
@@ -1019,7 +1046,8 @@ function createJobCard(job, idx) {
     const header = document.createElement('div');
     header.className = 'job-header';
     header.innerHTML = `
-        <div class="job-title">
+        <div class="job-title" role="button" tabindex="0" aria-expanded="true"
+            aria-controls="job-body-${idx}">
             <div class="color-dot" style="background:${escapeHtml(job.color)}"></div>
             <span>${escapeHtml(job.color)}</span>
             <span style="color: var(--text-muted); font-weight: normal;">(${job.paths.length} paths)</span>
@@ -1036,6 +1064,7 @@ function createJobCard(job, idx) {
     
     const body = document.createElement('div');
     body.className = 'job-body';
+    body.id = `job-body-${idx}`;
     body.innerHTML = `
         <div class="slider-group">
             <div class="slider-header">
@@ -1064,9 +1093,22 @@ function createJobCard(job, idx) {
     `;
     
     // Setup event listeners
+    // The whole header toggles on click; the title is the keyboard target
+    // (the header itself holds buttons and a checkbox, so it cannot be one).
+    const toggle = header.querySelector('.job-title');
+    const toggleExpanded = () => {
+        const expanded = card.classList.toggle('expanded');
+        toggle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    };
     header.addEventListener('click', (e) => {
         if (e.target.type !== 'checkbox') {
-            card.classList.toggle('expanded');
+            toggleExpanded();
+        }
+    });
+    toggle.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            toggleExpanded();
         }
     });
 
