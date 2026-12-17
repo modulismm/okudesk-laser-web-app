@@ -86,7 +86,8 @@ The app will be available at `http://127.0.0.1:8000/`.
 The UI reads `/api/config`. Set environment variables:
 
 - `DONATE_URL` — Link to your donation page
-- `GITLAB_URL` — Link to this repository (legacy name; the repo is on GitHub now)
+- `SOURCE_URL` — Link to the source repository (default: the GitHub repo). The old
+  `GITLAB_URL` variable is no longer read.
 - `ENABLE_RASTER` — Set to `0` to disable raster (default: enabled)
 - `PORT` — Backend port (default: 8000)
 

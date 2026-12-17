@@ -28,7 +28,9 @@ CORS(app)  # Allow frontend to call API
 FRONTEND_PATH = Path(__file__).parent.parent.parent / 'frontend'
 
 DONATE_URL = os.environ.get('DONATE_URL', 'https://buymeacoffee.com/bootlessbear')
-GITLAB_URL = os.environ.get('GITLAB_URL', 'https://gitlab.com/Bootlessbear/okudesk-laser-web-app')
+# Link to the source repository. The old GITLAB_URL variable pointed at an
+# abandoned GitLab repo and is deliberately ignored.
+SOURCE_URL = os.environ.get('SOURCE_URL', 'https://github.com/modulismm/okudesk-laser-web-app')
 # Raster enabled by default, can be disabled with ENABLE_RASTER=0
 _env_raster = os.environ.get('ENABLE_RASTER', '').strip().lower()
 ENABLE_RASTER = _env_raster not in ('0', 'false', 'no')
@@ -62,7 +64,7 @@ def serve_frontend_root_files(filename):
 def config():
     return jsonify({
         'donate_url': DONATE_URL,
-        'gitlab_url': GITLAB_URL,
+        'source_url': SOURCE_URL,
         'raster_enabled': ENABLE_RASTER,
         'raster_url': '/raster',
         'machine': {
@@ -445,7 +447,7 @@ if __name__ == '__main__':
     print("=" * 50)
     print("\nEndpoints:")
     print("  GET  /api                 - API info")
-    print("  GET  /api/config          - UI config (donate/gitlab)")
+    print("  GET  /api/config          - UI config (donate/source)")
     print("  GET  /api/health          - Health check")
     print("  POST /api/generate-vector - Generate vector G-code")
     print("  POST /api/generate-vector-advanced - Generate vector G-code (ordered jobs)")

@@ -182,19 +182,19 @@ function init() {
 
 async function setupProjectLinks() {
     const link = document.getElementById('donateLink');
-    const gitlab = document.getElementById('gitlabLink');
-    if (!link && !gitlab) return;
+    const source = document.getElementById('sourceLink');
+    if (!link && !source) return;
 
     // Fallback placeholder (replace via /api/config on your hosted instance)
     if (link) link.href = 'https://buymeacoffee.com/bootlessbear';
-    if (gitlab) gitlab.href = 'https://gitlab.com/Bootlessbear/okudesk-laser-web-app';
+    if (source) source.href = 'https://github.com/modulismm/okudesk-laser-web-app';
 
     try {
         const res = await fetch('/api/config', { cache: 'no-store' });
         if (!res.ok) return;
         const cfg = await res.json();
         if (cfg && cfg.donate_url && link) link.href = cfg.donate_url;
-        if (cfg && cfg.gitlab_url && gitlab) gitlab.href = cfg.gitlab_url;
+        if (cfg && cfg.source_url && source) source.href = cfg.source_url;
         if (cfg && typeof cfg.raster_enabled !== 'undefined') {
             appState.rasterEnabled = !!cfg.raster_enabled;
             if (cfg.raster_url) appState.rasterUrl = String(cfg.raster_url);
@@ -280,7 +280,7 @@ function setAppMode(mode) {
 function maybeShowFirstRunModal() {
     const overlay = document.getElementById('firstRunOverlay');
     const closeBtn = document.getElementById('firstRunClose');
-    const gitlabBtn = document.getElementById('firstRunGitlab');
+    const sourceBtn = document.getElementById('firstRunSource');
     const donateBtn = document.getElementById('firstRunDonate');
     if (!overlay || !closeBtn) return;
 
@@ -288,9 +288,9 @@ function maybeShowFirstRunModal() {
     if (localStorage.getItem(key) === '1') return;
 
     // Wire links from header links if present
-    const gitlabLink = document.getElementById('gitlabLink');
+    const sourceLink = document.getElementById('sourceLink');
     const donateLink = document.getElementById('donateLink');
-    if (gitlabBtn && gitlabLink && gitlabLink.href) gitlabBtn.href = gitlabLink.href;
+    if (sourceBtn && sourceLink && sourceLink.href) sourceBtn.href = sourceLink.href;
     if (donateBtn && donateLink && donateLink.href) donateBtn.href = donateLink.href;
 
     const close = () => {
