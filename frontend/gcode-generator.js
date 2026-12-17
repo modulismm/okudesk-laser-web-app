@@ -11,6 +11,7 @@ class GCodeGenerator {
         // Constants
         this.DPI = 96.0;
         this.MM_PER_INCH = 25.4;
+        // Fallback work area; app.js overwrites these from /api/config.
         this.BED_W = 500;
         this.BED_H = 285;
         this.RAPID_SPEED = 7000; // G0 speed (mm/min)

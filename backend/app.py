@@ -15,6 +15,8 @@ import json
 import base64
 from pathlib import Path
 
+from gcode_service import BED_W_MM, BED_H_MM
+
 app = Flask(__name__, static_folder=None)  # We'll serve frontend manually
 
 
@@ -82,7 +84,7 @@ def config():
         'raster_enabled': ENABLE_RASTER,
         'raster_url': '/raster',
         'machine': {
-            'work_area_mm': {'w': 500, 'h': 285, 'z': 50},
+            'work_area_mm': {'w': BED_W_MM, 'h': BED_H_MM, 'z': 50},
             'total_mm': {'w': 720, 'h': 505, 'z': 185},
             'laser_w': 7.5,
             'accuracy_mm': 0.1,
@@ -261,8 +263,8 @@ def generate_vector_advanced():
                 origin_y = float(origin_y) if origin_y is not None else None
                 if origin_x is None or origin_y is None:
                     return jsonify({'error': 'origin_x and origin_y are required when origin is custom'}), 400
-                if origin_x < 0 or origin_x > 500 or origin_y < 0 or origin_y > 285:
-                    return jsonify({'error': 'origin_x must be 0-500, origin_y must be 0-285'}), 400
+                if origin_x < 0 or origin_x > BED_W_MM or origin_y < 0 or origin_y > BED_H_MM:
+                    return jsonify({'error': f'origin_x must be 0-{BED_W_MM:g}, origin_y must be 0-{BED_H_MM:g}'}), 400
             except (ValueError, TypeError):
                 return jsonify({'error': 'origin_x and origin_y must be valid numbers'}), 400
 

@@ -36,8 +36,11 @@ const appState = {
 
 const MIN_SCALE = 0.1;
 const MAX_SCALE = 8;
-const BED_W_MM = 500;
-const BED_H_MM = 285;
+// Work area in mm. The backend is the source of truth (/api/config
+// machine.work_area_mm); these values are the fallback if that fetch fails,
+// and must match the .machine-bed size in style.css.
+let BED_W_MM = 500;
+let BED_H_MM = 285;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 // Based on the Oku Desk material guide you provided (speed mm/min, power %, passes)
@@ -193,6 +196,7 @@ async function setupProjectLinks() {
         const res = await fetch('/api/config', { cache: 'no-store' });
         if (!res.ok) return;
         const cfg = await res.json();
+        if (cfg && cfg.machine) applyWorkArea(cfg.machine.work_area_mm);
         if (cfg && cfg.donate_url && link) link.href = cfg.donate_url;
         if (cfg && cfg.source_url && source) source.href = cfg.source_url;
         const versionEl = document.getElementById('appVersion');
@@ -205,6 +209,44 @@ async function setupProjectLinks() {
     } catch {
         // ignore (static mode)
     }
+}
+
+/**
+ * Adopt the work area served by /api/config. A no-op when it matches the
+ * built-in fallback, which is the normal case.
+ * @param {{w: number, h: number, z?: number}} area - millimetres
+ */
+function applyWorkArea(area) {
+    if (!area) return;
+    const w = Number(area.w);
+    const h = Number(area.h);
+    if (!(w > 0) || !(h > 0)) return;
+    if (w === BED_W_MM && h === BED_H_MM) return;
+
+    BED_W_MM = w;
+    BED_H_MM = h;
+    gcodeGen.BED_W = w;
+    gcodeGen.BED_H = h;
+    toolpathPreview.BED_W = w;
+    toolpathPreview.BED_H = h;
+
+    // 1 mm = 1 CSS pixel at zoom 1; style.css sizes the bed for the fallback.
+    const bed = document.querySelector('.machine-bed');
+    if (bed) {
+        bed.style.width = `${w}px`;
+        bed.style.height = `${h}px`;
+    }
+    const display = document.getElementById('workAreaDisplay');
+    if (display) {
+        const z = Number(area.z) > 0 ? ` × ${Number(area.z)}` : '';
+        display.textContent = `${w} × ${h}${z} mm`;
+    }
+    if (elements.originX) elements.originX.max = String(w);
+    if (elements.originY) elements.originY.max = String(h);
+
+    updateOriginMarker();
+    if (appState.svgData) renderWorkspace(appState.svgData);
+    fitView();
 }
 
 function setupModeSwitch() {

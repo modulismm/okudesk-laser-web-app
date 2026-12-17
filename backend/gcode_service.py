@@ -27,6 +27,8 @@ MM_PER_INCH = 25.4
 DPI = 96.0
 MM_PER_PX = MM_PER_INCH / DPI
 
+# Usable work area. The single definition: app.py imports these for
+# /api/config and input validation.
 BED_W_MM = 500.0
 BED_H_MM = 285.0
 

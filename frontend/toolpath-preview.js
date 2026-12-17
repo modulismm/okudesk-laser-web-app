@@ -14,6 +14,7 @@
 
 class ToolpathPreview {
     constructor() {
+        // Fallback work area; app.js overwrites these from /api/config.
         this.BED_W = 500;
         this.BED_H = 285;
         this.SVG_NS = 'http://www.w3.org/2000/svg';
