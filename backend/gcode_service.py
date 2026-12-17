@@ -1210,7 +1210,7 @@ def _make_thumbnail_rows(
         for a, b in segments:
             draw.line([to_px(a), to_px(b)], fill=0, width=1)
 
-        pixels = list(img.getdata())
+        pixels = list(img.get_flattened_data())
         # Build rows of hex bytes (two hex chars per pixel)
         rows: List[str] = []
         for r in range(th):
@@ -1240,7 +1240,7 @@ def _make_thumbnail_rows_from_image(im_l, *, contrast: float = 1.0) -> Tuple[int
             except Exception:
                 pass
         w, h = img.size
-        px = list(img.getdata())
+        px = list(img.get_flattened_data())
         rows = []
         for r in range(h):
             row = px[r * w : (r + 1) * w]
@@ -1504,7 +1504,7 @@ def generate_raster_gcode(
         cur_x_s = ex_s
 
     # Pixels matrix bottom-to-top
-    pixels = list(im_l_burn.getdata())
+    pixels = list(im_l_burn.get_flattened_data())
     rows = [pixels[i * w_px : (i + 1) * w_px] for i in range(h_px)]
     rows_bottom_to_top = rows[::-1]
 
