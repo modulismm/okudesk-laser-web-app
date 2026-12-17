@@ -1,8 +1,6 @@
 /**
  * SVG Parser for OKU Desk Laser Interface
  * Extracts paths from SVG files and groups them by stroke color
- * 
- * @version 0.2.1
  */
 
 class SVGParser {

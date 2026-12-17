@@ -37,6 +37,9 @@ CORS_ORIGINS = configure_cors(app, os.environ.get('CORS_ORIGINS', ''))
 # In hosted mode, serve the "nice" UI from the main project frontend/
 FRONTEND_PATH = Path(__file__).resolve().parent.parent / 'frontend'
 
+# Single source of truth for the app version (shown in the UI via /api/config).
+APP_VERSION = '0.2.2'
+
 DONATE_URL = os.environ.get('DONATE_URL', 'https://buymeacoffee.com/bootlessbear')
 # Link to the source repository. The old GITLAB_URL variable pointed at an
 # abandoned GitLab repo and is deliberately ignored.
@@ -73,6 +76,7 @@ def serve_frontend_root_files(filename):
 @app.route('/api/config', methods=['GET'])
 def config():
     return jsonify({
+        'version': APP_VERSION,
         'donate_url': DONATE_URL,
         'source_url': SOURCE_URL,
         'raster_enabled': ENABLE_RASTER,
@@ -91,7 +95,7 @@ def api_info():
     """API info"""
     return jsonify({
         'name': 'OKU Desk Laser API',
-        'version': '0.1.0',
+        'version': APP_VERSION,
         'status': 'running',
         'endpoints': {
             'config': '/api/config',
@@ -111,7 +115,7 @@ def health():
     return jsonify({
         'status': 'ok',
         'message': 'OKU Desk API is running',
-        'version': '0.1.0'
+        'version': APP_VERSION
     })
 
 @app.route('/api/generate-vector', methods=['POST'])

@@ -1,7 +1,7 @@
 /**
  * Main Application Logic for OKU Desk Laser Interface
- * 
- * @version 0.2.2
+ *
+ * The app version is served by the backend (/api/config).
  */
 
 // Initialize parsers
@@ -195,6 +195,8 @@ async function setupProjectLinks() {
         const cfg = await res.json();
         if (cfg && cfg.donate_url && link) link.href = cfg.donate_url;
         if (cfg && cfg.source_url && source) source.href = cfg.source_url;
+        const versionEl = document.getElementById('appVersion');
+        if (cfg && cfg.version && versionEl) versionEl.textContent = `v${cfg.version} BETA`;
         if (cfg && typeof cfg.raster_enabled !== 'undefined') {
             appState.rasterEnabled = !!cfg.raster_enabled;
             if (cfg.raster_url) appState.rasterUrl = String(cfg.raster_url);

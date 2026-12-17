@@ -4,8 +4,6 @@
  * 
  * Firmware: Smoothieware (modified for Oku Desk)
  * Note: Original Python script mentions "grbl 0.9g mod" but firmware is Smoothieware
- * 
- * @version 0.2.2
  */
 
 class GCodeGenerator {

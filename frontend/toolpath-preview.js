@@ -10,8 +10,6 @@
  *
  * Bed coordinates are Y-up with the origin bottom-left; SVG user space is
  * Y-down, so every emitted point is flipped with `BED_H - y`.
- *
- * @version 0.3.0
  */
 
 class ToolpathPreview {
