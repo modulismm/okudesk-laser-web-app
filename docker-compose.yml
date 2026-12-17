@@ -6,7 +6,7 @@ services:
     environment:
       - PORT=8000
       - DONATE_URL=https://buymeacoffee.com/bootlessbear
-      - GITLAB_URL=https://gitlab.com/Bootlessbear/okudesk-laser-web-app
+      - SOURCE_URL=https://github.com/modulismm/okudesk-laser-web-app
       - ENABLE_RASTER=1
       # - DEBUG=false
     ports:

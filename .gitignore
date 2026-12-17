@@ -38,16 +38,17 @@ build/
 *.tmp
 *.temp
 
-# Backend venv (déjà dans backend-api-test/.gitignore)
-backend-api-test/backend/venv/
+# Backend venv (created by start.sh)
+backend/venv/
+
+# Generated G-code...
+*.gco
+# ...except committed golden-file test fixtures
+!backend/tests/fixtures/*.gco
 
 # Keep repo lean (do not track large binaries / generated artifacts)
 examples/
 firmware/
 docs/
 nomadtech/
-# legacy skeleton backend (we deploy backend-api-test/backend instead).
-# Leading slash is required: an unanchored `backend/` matches at any depth
-# and would swallow backend-api-test/backend, which is the live backend.
-/backend/
 .venv/

@@ -63,7 +63,6 @@ This project is **GPL-3.0-or-later** (compatible with NomadTech's GPLv2-or-later
 ### Run locally (development)
 
 ```bash
-cd backend-api-test
 ./start.sh
 ```
 
@@ -86,9 +85,13 @@ The app will be available at `http://127.0.0.1:8000/`.
 The UI reads `/api/config`. Set environment variables:
 
 - `DONATE_URL` — Link to your donation page
-- `GITLAB_URL` — Link to this repository (legacy name; the repo is on GitHub now)
+- `SOURCE_URL` — Link to the source repository (default: the GitHub repo). The old
+  `GITLAB_URL` variable is no longer read.
 - `ENABLE_RASTER` — Set to `0` to disable raster (default: enabled)
 - `PORT` — Backend port (default: 8000)
+- `CORS_ORIGINS` — Comma-separated list of origins allowed to call `/api/*` from a browser
+  (e.g. `https://example.org,https://other.example`). Unset by default: the UI is served by the
+  same app, so CORS is not needed and stays off.
 
 ## Raster mode (in the same UI)
 
@@ -111,7 +114,7 @@ SVG traversal, raster input validation):
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install -r backend-api-test/backend/requirements.txt pytest
+.venv/bin/pip install -r backend/requirements.txt pytest
 .venv/bin/python -m pytest
 ```
 
@@ -119,7 +122,7 @@ There is also a toolpath benchmark that reports rapid travel, cut distance and e
 before and after optimization:
 
 ```bash
-.venv/bin/python backend-api-test/backend/tests/benchmark_toolpath.py
+.venv/bin/python backend/tests/benchmark_toolpath.py
 ```
 
 ## Contributing

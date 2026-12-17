@@ -1,5 +1,14 @@
-flask==3.0.0
-flask-cors==4.0.0
-lxml==5.1.0
-Pillow==10.2.0
-numpy==1.26.3
+# Core dependencies
+flask>=3.0.0
+flask-cors>=4.0.0
+gunicorn>=21.2.0
+
+# XML/SVG processing
+lxml>=5.0.0
+
+# Image processing (raster mode and G-code thumbnails).
+# 12.1.0 introduced Image.get_flattened_data, which replaces getdata.
+Pillow>=12.1.0
+
+# Numerical computing (raster mode)
+numpy>=1.24.0

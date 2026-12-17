@@ -6,14 +6,14 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 # Install Python deps first (better Docker layer caching)
-COPY backend-api-test/backend/requirements.txt /app/backend-api-test/backend/requirements.txt
+COPY backend/requirements.txt /app/backend/requirements.txt
 RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -r /app/backend-api-test/backend/requirements.txt
+    pip install --no-cache-dir -r /app/backend/requirements.txt
 
 # Copy application
 COPY . /app
 
-WORKDIR /app/backend-api-test/backend
+WORKDIR /app/backend
 
 ENV PORT=8000
 EXPOSE 8000

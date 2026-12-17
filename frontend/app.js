@@ -1,7 +1,7 @@
 /**
  * Main Application Logic for OKU Desk Laser Interface
- * 
- * @version 0.2.2
+ *
+ * The app version is served by the backend (/api/config).
  */
 
 // Initialize parsers
@@ -36,8 +36,11 @@ const appState = {
 
 const MIN_SCALE = 0.1;
 const MAX_SCALE = 8;
-const BED_W_MM = 500;
-const BED_H_MM = 285;
+// Work area in mm. The backend is the source of truth (/api/config
+// machine.work_area_mm); these values are the fallback if that fetch fails,
+// and must match the .machine-bed size in style.css.
+let BED_W_MM = 500;
+let BED_H_MM = 285;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 // Based on the Oku Desk material guide you provided (speed mm/min, power %, passes)
@@ -182,19 +185,22 @@ function init() {
 
 async function setupProjectLinks() {
     const link = document.getElementById('donateLink');
-    const gitlab = document.getElementById('gitlabLink');
-    if (!link && !gitlab) return;
+    const source = document.getElementById('sourceLink');
+    if (!link && !source) return;
 
     // Fallback placeholder (replace via /api/config on your hosted instance)
     if (link) link.href = 'https://buymeacoffee.com/bootlessbear';
-    if (gitlab) gitlab.href = 'https://gitlab.com/Bootlessbear/okudesk-laser-web-app';
+    if (source) source.href = 'https://github.com/modulismm/okudesk-laser-web-app';
 
     try {
         const res = await fetch('/api/config', { cache: 'no-store' });
         if (!res.ok) return;
         const cfg = await res.json();
+        if (cfg && cfg.machine) applyWorkArea(cfg.machine.work_area_mm);
         if (cfg && cfg.donate_url && link) link.href = cfg.donate_url;
-        if (cfg && cfg.gitlab_url && gitlab) gitlab.href = cfg.gitlab_url;
+        if (cfg && cfg.source_url && source) source.href = cfg.source_url;
+        const versionEl = document.getElementById('appVersion');
+        if (cfg && cfg.version && versionEl) versionEl.textContent = `v${cfg.version} BETA`;
         if (cfg && typeof cfg.raster_enabled !== 'undefined') {
             appState.rasterEnabled = !!cfg.raster_enabled;
             if (cfg.raster_url) appState.rasterUrl = String(cfg.raster_url);
@@ -203,6 +209,44 @@ async function setupProjectLinks() {
     } catch {
         // ignore (static mode)
     }
+}
+
+/**
+ * Adopt the work area served by /api/config. A no-op when it matches the
+ * built-in fallback, which is the normal case.
+ * @param {{w: number, h: number, z?: number}} area - millimetres
+ */
+function applyWorkArea(area) {
+    if (!area) return;
+    const w = Number(area.w);
+    const h = Number(area.h);
+    if (!(w > 0) || !(h > 0)) return;
+    if (w === BED_W_MM && h === BED_H_MM) return;
+
+    BED_W_MM = w;
+    BED_H_MM = h;
+    gcodeGen.BED_W = w;
+    gcodeGen.BED_H = h;
+    toolpathPreview.BED_W = w;
+    toolpathPreview.BED_H = h;
+
+    // 1 mm = 1 CSS pixel at zoom 1; style.css sizes the bed for the fallback.
+    const bed = document.querySelector('.machine-bed');
+    if (bed) {
+        bed.style.width = `${w}px`;
+        bed.style.height = `${h}px`;
+    }
+    const display = document.getElementById('workAreaDisplay');
+    if (display) {
+        const z = Number(area.z) > 0 ? ` × ${Number(area.z)}` : '';
+        display.textContent = `${w} × ${h}${z} mm`;
+    }
+    if (elements.originX) elements.originX.max = String(w);
+    if (elements.originY) elements.originY.max = String(h);
+
+    updateOriginMarker();
+    if (appState.svgData) renderWorkspace(appState.svgData);
+    fitView();
 }
 
 function setupModeSwitch() {
@@ -280,7 +324,7 @@ function setAppMode(mode) {
 function maybeShowFirstRunModal() {
     const overlay = document.getElementById('firstRunOverlay');
     const closeBtn = document.getElementById('firstRunClose');
-    const gitlabBtn = document.getElementById('firstRunGitlab');
+    const sourceBtn = document.getElementById('firstRunSource');
     const donateBtn = document.getElementById('firstRunDonate');
     if (!overlay || !closeBtn) return;
 
@@ -288,14 +332,42 @@ function maybeShowFirstRunModal() {
     if (localStorage.getItem(key) === '1') return;
 
     // Wire links from header links if present
-    const gitlabLink = document.getElementById('gitlabLink');
+    const sourceLink = document.getElementById('sourceLink');
     const donateLink = document.getElementById('donateLink');
-    if (gitlabBtn && gitlabLink && gitlabLink.href) gitlabBtn.href = gitlabLink.href;
+    if (sourceBtn && sourceLink && sourceLink.href) sourceBtn.href = sourceLink.href;
     if (donateBtn && donateLink && donateLink.href) donateBtn.href = donateLink.href;
+
+    const previousFocus = document.activeElement;
+
+    // While open: Escape closes, Tab and Shift+Tab cycle inside the dialog.
+    const onKeydown = (e) => {
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            close();
+            return;
+        }
+        if (e.key !== 'Tab') return;
+        const focusable = Array.from(overlay.querySelectorAll(
+            'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        ));
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        const inside = overlay.contains(document.activeElement);
+        if (e.shiftKey && (document.activeElement === first || !inside)) {
+            e.preventDefault();
+            last.focus();
+        } else if (!e.shiftKey && (document.activeElement === last || !inside)) {
+            e.preventDefault();
+            first.focus();
+        }
+    };
 
     const close = () => {
         overlay.style.display = 'none';
         localStorage.setItem(key, '1');
+        document.removeEventListener('keydown', onKeydown);
+        if (previousFocus && typeof previousFocus.focus === 'function') previousFocus.focus();
     };
 
     overlay.style.display = 'flex';
@@ -303,9 +375,8 @@ function maybeShowFirstRunModal() {
     overlay.addEventListener('click', (e) => {
         if (e.target === overlay) close();
     });
-    window.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') close();
-    }, { once: true });
+    document.addEventListener('keydown', onKeydown);
+    closeBtn.focus();
 }
 
 /**
@@ -932,19 +1003,56 @@ function explainNoJobs() {
     return 'No drawable shapes found in this SVG (paths, rects, circles, lines or polygons).';
 }
 
+// renderJobs() rebuilds every card (on load, reorder and preset changes).
+// What a rebuild would lose is kept per job object, so it follows a job when
+// it is reordered and is dropped with the file:
+const collapsedJobs = new WeakSet();   // cards the user collapsed
+const jobOfCard = new WeakMap();       // card element -> job object
+
+/**
+ * Identify the focused control inside the job list, if any, by its job and
+ * a selector for its role in the card.
+ * @returns {{job: Object, selector: string}|null}
+ */
+function describeJobFocus(container) {
+    const active = document.activeElement;
+    if (!active || !container.contains(active)) return null;
+    const job = jobOfCard.get(active.closest('.job-card'));
+    if (!job) return null;
+    let selector = null;
+    if (active.classList.contains('job-title')) selector = '.job-title';
+    else if (active.dataset.move) selector = `button.job-move[data-move="${active.dataset.move}"]`;
+    else if (active.dataset.field) selector = `input[data-field="${active.dataset.field}"]`;
+    return selector ? { job, selector } : null;
+}
+
 function renderJobs(jobs) {
+    const container = elements.jobsContainer;
     if (!jobs || jobs.length === 0) {
-        elements.jobsContainer.innerHTML =
+        container.innerHTML =
             `<div class="empty-state">${escapeHtml(explainNoJobs())}</div>`;
         return;
     }
 
-    elements.jobsContainer.innerHTML = '';
+    const scrollTop = container.scrollTop;
+    const focus = describeJobFocus(container);
+
+    container.innerHTML = '';
     
     jobs.forEach((job, idx) => {
         const card = createJobCard(job, idx);
-        elements.jobsContainer.appendChild(card);
+        container.appendChild(card);
     });
+
+    container.scrollTop = scrollTop;
+    if (focus) {
+        const idx = jobs.indexOf(focus.job);
+        const card = idx >= 0 ? container.children[idx] : null;
+        const target = card ? card.querySelector(focus.selector) : null;
+        // Default focus() only scrolls if the control is out of view, e.g. a
+        // job just moved past the visible edge.
+        if (target) target.focus();
+    }
 }
 
 function moveJob(fromIdx, direction) {
@@ -969,13 +1077,16 @@ function moveJob(fromIdx, direction) {
  */
 function createJobCard(job, idx) {
     const card = document.createElement('div');
-    card.className = 'job-card expanded';
+    const startExpanded = !collapsedJobs.has(job);
+    card.className = startExpanded ? 'job-card expanded' : 'job-card';
     card.dataset.jobIndex = idx;
+    jobOfCard.set(card, job);
     
     const header = document.createElement('div');
     header.className = 'job-header';
     header.innerHTML = `
-        <div class="job-title">
+        <div class="job-title" role="button" tabindex="0" aria-expanded="${startExpanded}"
+            aria-controls="job-body-${idx}">
             <div class="color-dot" style="background:${escapeHtml(job.color)}"></div>
             <span>${escapeHtml(job.color)}</span>
             <span style="color: var(--text-muted); font-weight: normal;">(${job.paths.length} paths)</span>
@@ -992,6 +1103,7 @@ function createJobCard(job, idx) {
     
     const body = document.createElement('div');
     body.className = 'job-body';
+    body.id = `job-body-${idx}`;
     body.innerHTML = `
         <div class="slider-group">
             <div class="slider-header">
@@ -1020,9 +1132,23 @@ function createJobCard(job, idx) {
     `;
     
     // Setup event listeners
+    // The whole header toggles on click; the title is the keyboard target
+    // (the header itself holds buttons and a checkbox, so it cannot be one).
+    const toggle = header.querySelector('.job-title');
+    const toggleExpanded = () => {
+        const expanded = card.classList.toggle('expanded');
+        toggle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+        if (expanded) collapsedJobs.delete(job); else collapsedJobs.add(job);
+    };
     header.addEventListener('click', (e) => {
         if (e.target.type !== 'checkbox') {
-            card.classList.toggle('expanded');
+            toggleExpanded();
+        }
+    });
+    toggle.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            toggleExpanded();
         }
     });
 

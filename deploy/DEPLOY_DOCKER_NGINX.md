@@ -5,7 +5,7 @@ This is the recommended way to run the app on a VPS / home server.
 ## 1) Clone the repo
 
 ```bash
-git clone git@gitlab.com:Bootlessbear/okudesk-laser-web-app.git
+git clone https://github.com/modulismm/okudesk-laser-web-app.git
 cd okudesk-laser-web-app
 ```
 
@@ -17,7 +17,7 @@ cp .env.example .env
 
 Edit `.env` if you want to change:
 - `DONATE_URL`
-- `GITLAB_URL`
+- `SOURCE_URL`
 - `PORT` (default 8000)
 - `ENABLE_RASTER` (set to `1` to enable raster UI + API)
 

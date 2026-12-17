@@ -4,8 +4,6 @@
  * 
  * Firmware: Smoothieware (modified for Oku Desk)
  * Note: Original Python script mentions "grbl 0.9g mod" but firmware is Smoothieware
- * 
- * @version 0.2.2
  */
 
 class GCodeGenerator {
@@ -13,12 +11,18 @@ class GCodeGenerator {
         // Constants
         this.DPI = 96.0;
         this.MM_PER_INCH = 25.4;
+        // Fallback work area; app.js overwrites these from /api/config.
         this.BED_W = 500;
         this.BED_H = 285;
         this.RAPID_SPEED = 7000; // G0 speed (mm/min)
         this.S_MAX = 255; // Power scale (0-255, matching Python script: power% × 2.55)
         this.ZERO_MOVE_THRESHOLD = 0.005; // Minimum move distance (mm)
         
+        // estimateTime() runs on every settings change; parsing each path's
+        // `d` is the expensive part and does not depend on the settings, so
+        // its result is kept per path object (dropped with the file).
+        this._pointsCache = new WeakMap();
+
         // State
         this.resetState();
     }
@@ -530,6 +534,20 @@ class GCodeGenerator {
     }
 
     /**
+     * pathToPoints(p.d), memoised per path object. Callers must not mutate
+     * the returned array. Re-parses if the object's `d` has changed.
+     * @param {{d: string}} p - path object from the parsed SVG
+     * @returns {Array} Array of {x, y, cmd} objects
+     */
+    cachedPathToPoints(p) {
+        const hit = this._pointsCache.get(p);
+        if (hit && hit.d === p.d) return hit.points;
+        const points = this.pathToPoints(p.d);
+        this._pointsCache.set(p, { d: p.d, points });
+        return points;
+    }
+
+    /**
      * Estimate total job time (optimized - doesn't generate full G-code)
      */
     estimateTime(jobs, svgH, travelSpeed) {
@@ -551,7 +569,7 @@ class GCodeGenerator {
             job.paths.forEach(p => {
                 if (!p || !p.d) return;
                 try {
-                    const points = this.pathToPoints(p.d);
+                    const points = this.cachedPathToPoints(p);
                     const speed = job.speed || 1000;
 
                     let last = null;
