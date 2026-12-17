@@ -89,6 +89,9 @@ The UI reads `/api/config`. Set environment variables:
   `GITLAB_URL` variable is no longer read.
 - `ENABLE_RASTER` — Set to `0` to disable raster (default: enabled)
 - `PORT` — Backend port (default: 8000)
+- `CORS_ORIGINS` — Comma-separated list of origins allowed to call `/api/*` from a browser
+  (e.g. `https://example.org,https://other.example`). Unset by default: the UI is served by the
+  same app, so CORS is not needed and stays off.
 
 ## Raster mode (in the same UI)
 

@@ -16,7 +16,22 @@ import base64
 from pathlib import Path
 
 app = Flask(__name__, static_folder=None)  # We'll serve frontend manually
-CORS(app)  # Allow frontend to call API
+
+
+def configure_cors(flask_app, origins_setting):
+    """Enable CORS on /api/* for the given comma-separated origins.
+
+    The UI is served by this same app (same origin), so CORS is off by
+    default. Set CORS_ORIGINS only if another site must call the API from a
+    browser. Returns the list of allowed origins (empty when disabled).
+    """
+    origins = [o.strip() for o in (origins_setting or '').split(',') if o.strip()]
+    if origins:
+        CORS(flask_app, resources={r'/api/*': {'origins': origins}})
+    return origins
+
+
+CORS_ORIGINS = configure_cors(app, os.environ.get('CORS_ORIGINS', ''))
 
 # Serve frontend files (optional - can also open index.html directly)
 # In hosted mode, serve the "nice" UI from the main project frontend/
