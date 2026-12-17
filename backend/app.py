@@ -9,23 +9,18 @@ Usage:
 
 from flask import Flask, request, jsonify, send_file, send_from_directory, abort
 from flask_cors import CORS
-import sys
 import os
 import tempfile
 import json
 import base64
 from pathlib import Path
 
-# Add nomadtech scripts to path
-nomadtech_path = Path(__file__).parent.parent.parent / 'nomadtech'
-sys.path.insert(0, str(nomadtech_path))
-
 app = Flask(__name__, static_folder=None)  # We'll serve frontend manually
 CORS(app)  # Allow frontend to call API
 
 # Serve frontend files (optional - can also open index.html directly)
 # In hosted mode, serve the "nice" UI from the main project frontend/
-FRONTEND_PATH = Path(__file__).parent.parent.parent / 'frontend'
+FRONTEND_PATH = Path(__file__).resolve().parent.parent / 'frontend'
 
 DONATE_URL = os.environ.get('DONATE_URL', 'https://buymeacoffee.com/bootlessbear')
 # Link to the source repository. The old GITLAB_URL variable pointed at an

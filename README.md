@@ -63,7 +63,6 @@ This project is **GPL-3.0-or-later** (compatible with NomadTech's GPLv2-or-later
 ### Run locally (development)
 
 ```bash
-cd backend-api-test
 ./start.sh
 ```
 
@@ -112,7 +111,7 @@ SVG traversal, raster input validation):
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install -r backend-api-test/backend/requirements.txt pytest
+.venv/bin/pip install -r backend/requirements.txt pytest
 .venv/bin/python -m pytest
 ```
 
@@ -120,7 +119,7 @@ There is also a toolpath benchmark that reports rapid travel, cut distance and e
 before and after optimization:
 
 ```bash
-.venv/bin/python backend-api-test/backend/tests/benchmark_toolpath.py
+.venv/bin/python backend/tests/benchmark_toolpath.py
 ```
 
 ## Contributing

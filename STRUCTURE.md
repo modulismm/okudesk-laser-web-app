@@ -11,28 +11,15 @@ Organisation réelle du dépôt OKU Desk Laser Interface.
 ```
 okudesk-laser-web-app/
 ├── frontend/                  # Interface web (aucun build, JS classique)
-├── backend-api-test/          # ⚠️ LE VRAI BACKEND, malgré son nom
-│   └── backend/               # Flask + moteur G-code + tests
-├── backend/                   # Squelette obsolète — toutes les routes renvoient 501
-├── raster-prototype/          # Troisième copie de la logique raster, non utilisée
+├── backend/                   # Flask + moteur G-code + tests
 ├── deploy/                    # Docker + exemple de vhost nginx
 ├── Dockerfile                 # Image de production (python:3.12-slim + gunicorn)
 ├── docker-compose.yml         # Déploiement
+├── start.sh                   # Lancement en développement
 ├── pytest.ini
 ├── README.md · STRUCTURE.md · CREDITS.md · OPEN_SOURCE_RESEARCH.md
 └── .gitignore
 ```
-
-### ⚠️ Pièges à connaître
-
-- **Le backend déployé est `backend-api-test/backend/`**, pas `backend/`. Le `Dockerfile` et
-  `docker-compose.yml` pointent vers le premier. Le dossier `backend/` racine est un squelette
-  dont toutes les routes renvoient `501` — il est conservé pour l'historique, pas exécuté.
-- `raster-prototype/` est une troisième implémentation de la logique raster, non utilisée par
-  l'application.
-- Le nettoyage de ces deux dossiers est une tâche ouverte.
-
----
 
 ## Détails par dossier
 
@@ -55,7 +42,7 @@ Interface web servie statiquement par Flask. Pas de build, pas de framework.
 
 ---
 
-### `/backend-api-test/backend/` — le backend réel
+### `/backend/`
 
 - `app.py` — routes Flask, sert aussi `frontend/`
 - `gcode_service.py` — moteur SVG → G-code (vecteur et raster)
@@ -68,7 +55,6 @@ Interface web servie statiquement par Flask. Pas de build, pas de framework.
   - `test_custom_origin.py`, `test_toolpath_optimization.py`
   - `test_raster_input_validation.py`, `test_gcode_dialect_contract.py`
   - `benchmark_toolpath.py` — mesure trajet à vide / distance de coupe avant-après
-- `start.sh` — lancement en développement
 
 ---
 
@@ -87,7 +73,7 @@ Exclus via `.gitignore`, présents seulement dans les copies de travail :
 |---|---|---|
 | `nomadtech/` | scripts Inkscape NomadTech d'origine | référence, licence tierce |
 | `firmware/` | binaire firmware de la machine | binaire volumineux |
-| `examples/` | SVG/G-code de test | remplacé par `backend-api-test/backend/tests/fixtures/` |
+| `examples/` | SVG/G-code de test | remplacé par `backend/tests/fixtures/` |
 | `docs/` | notes de rétro-ingénierie | jamais publiées |
 
 Le `README.md` ne doit donc pas renvoyer vers `docs/` : ces fichiers n'existent pas pour un
@@ -99,8 +85,8 @@ utilisateur qui clone le dépôt.
 
 | Besoin | Chemin |
 |---|---|
-| Lancer l'application | `backend-api-test/start.sh`, ou `docker compose up -d --build` |
-| Modifier le moteur G-code | `backend-api-test/backend/gcode_service.py` |
+| Lancer l'application | `./start.sh`, ou `docker compose up -d --build` |
+| Modifier le moteur G-code | `backend/gcode_service.py` |
 | Modifier l'interface | `frontend/app.js`, `frontend/style.css` |
 | Lancer les tests | `python -m pytest` depuis la racine |
-| Mesurer l'optimisation | `backend-api-test/backend/tests/benchmark_toolpath.py` |
+| Mesurer l'optimisation | `backend/tests/benchmark_toolpath.py` |

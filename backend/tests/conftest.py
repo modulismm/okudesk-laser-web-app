@@ -1,7 +1,7 @@
 """
 Pytest configuration for the backend test suite.
 
-The live backend lives in backend-api-test/backend/ (gcode_service.py, app.py).
+The backend lives in backend/ (gcode_service.py, app.py).
 It is not an installed package, so we add its directory to sys.path here to
 make `import gcode_service` work regardless of the directory pytest is
 invoked from.

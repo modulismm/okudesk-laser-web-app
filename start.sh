@@ -45,7 +45,7 @@ fi
 # Démarrer le serveur
 echo ""
 echo "✅ Démarrage du serveur API..."
-echo "   Frontend: Ouvre frontend/index.html dans un navigateur"
+echo "   Frontend: http://localhost:${PORT:-8000}/"
 echo "   API: http://localhost:${PORT:-8000}"
 echo "   Note: sur macOS, si le port 5000 est pris par AirPlay, definir PORT=5001"
 echo ""

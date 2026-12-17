@@ -4,7 +4,7 @@ collected by the suite) measuring the effect of the toolpath-ordering,
 adaptive-flattening and simplification work on real generated G-code.
 
 Run directly:
-    ./.venv/bin/python backend-api-test/backend/tests/benchmark_toolpath.py
+    ./.venv/bin/python backend/tests/benchmark_toolpath.py
 
 For each fixture, generates G-code twice:
   - "before": Task 1 (path reordering) and Task 4 (simplification) disabled,
